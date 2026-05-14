@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgVosbChat</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #10121a;
+            color: #eef2f7;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top, #2d3772 0%, #090b12 45%);
+        }
+        .app-shell {
+            width: min(100%, 1100px);
+            margin: 20px;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0,0,0,.45);
+            background: rgba(10, 14, 30, 0.96);
+            border: 1px solid rgba(255,255,255,.08);
+        }
+        .topbar {
+            padding: 28px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .brand {
+            margin: 0;
+            font-size: 1.8rem;
+            letter-spacing: 0.04em;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.95rem;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4ade80;
+        }
+        .status-dot.offline {
+            background: #f97316;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 24px;
+            padding: 0 32px 32px;
+        }
+        .panel {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .panel h2 {
+            margin: 0 0 18px;
+            font-size: 1.1rem;
+            color: #cbd5e1;
+        }
+        .video-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        .video-card {
+            background: #090b12;
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.08);
+            min-height: 240px;
+            display: grid;
+            gap: 10px;
+            padding: 14px;
+        }
+        .video-card label {
+            font-size: 0.95rem;
+            color: #8f9bb3;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 14px;
+            background: #161b2d;
+        }
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .control-row button {
+            border: none;
+            border-radius: 14px;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #4f46e5, #2563eb);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+        }
+        .control-row button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 30px rgba(37,99,235,.16);
+        }
+        .control-row button.secondary {
+            background: rgba(255,255,255,0.08);
+            color: #e2e8f0;
+        }
+        #chat {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .message {
+            padding: 14px 16px;
+            border-radius: 20px;
+            max-width: 85%;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        .message.sent {
+            align-self: flex-end;
+            background: linear-gradient(135deg, rgba(56,189,248,.16), rgba(59,130,246,.18));
+            border: 1px solid rgba(59,130,246,.25);
+            color: #dbeafe;
+        }
+        .message.received {
+            align-self: flex-start;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #f8fafc;
+        }
+        .chat-footer {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .chat-footer input {
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 16px;
+            padding: 14px 16px;
+            background: rgba(255,255,255,0.04);
+            color: #f8fafc;
+            font-size: 1rem;
+        }
+        .chat-footer input::placeholder {
+            color: #94a3b8;
+        }
+        .chat-footer button {
+            min-width: 130px;
+        }
+        .note {
+            margin-top: 12px;
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div class="topbar">
+            <h1 class="brand">AgVosbChat</h1>
+            <div>
+                <div class="status-pill">
+                    <span id="connectionDot" class="status-dot offline"></span>
+                    <span id="connectionLabel">Disconnected</span>
+                </div>
+                <div class="status-pill" style="margin-top: 8px;">
+                    <span id="callStatus">No active call</span>
+                </div>
+            </div>
+        </div>
+        <div class="main-grid">
+            <section class="panel">
+                <div class="control-row">
+                    <button onclick="startVideoCall()">Start Video Call</button>
+                    <button onclick="startAudioCall()">Start Audio Call</button>
+                    <button class="secondary" onclick="endCall()">End Call</button>
+                </div>
+                <div class="video-grid">
+                    <div class="video-card">
+                        <label>Your camera</label>
+                        <video id="localVideo" autoplay muted playsinline></video>
+                    </div>
+                    <div class="video-card">
+                        <label>Remote stream</label>
+                        <video id="remoteVideo" autoplay playsinline></video>
+                    </div>
+                </div>
+                <p class="note">Use the buttons above to start a video or audio call. Press Enter to send chat messages.</p>
+            </section>
+            <section class="panel">
+                <h2>Chat</h2>
+                <div id="chat"></div>
+                <div class="chat-footer">
+                    <input id="msg" type="text" placeholder="Type a message…" onkeydown="handleKey(event)">
+                    <button onclick="sendMsg()">Send</button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const host = window.location.hostname || 'localhost';
+        const socket = new WebSocket(`ws://${host}:8080`);
+        const chat = document.getElementById('chat');
+        const localVideo = document.getElementById('localVideo');
+        const remoteVideo = document.getElementById('remoteVideo');
+        const connectionLabel = document.getElementById('connectionLabel');
+        const connectionDot = document.getElementById('connectionDot');
+        const callStatus = document.getElementById('callStatus');
+        const msgInput = document.getElementById('msg');
+
+        let peer;
+        let localStream;
+        let isConnected = false;
+        let activeCallType = '';
+
+        const config = {
+            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        };
+
+        socket.onopen = () => {
+            isConnected = true;
+            updateConnectionStatus();
+            logMessage('Connected to chat server.', false, true);
+        };
+
+        socket.onclose = () => {
+            isConnected = false;
+            updateConnectionStatus();
+            logMessage('Disconnected from chat server.', false, true);
+        };
+
+        socket.onerror = (error) => {
+            console.error('Socket error:', error);
+            logMessage('WebSocket error occurred.', false, true);
+        };
+
+        socket.onmessage = async (event) => {
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'chat') {
+                addMessage(data.message, false);
+                return;
+            }
+
+            if (data.type === 'offer') {
+                await initMedia(true, true);
+                createPeer();
+                await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
+                const answer = await peer.createAnswer();
+                await peer.setLocalDescription(answer);
+                socket.send(JSON.stringify({ type: 'answer', answer }));
+                updateCallStatus('Incoming call answered');
+                return;
+            }
+
+            if (data.type === 'answer') {
+                await peer.setRemoteDescription(new RTCSessionDescription(data.answer));
+                updateCallStatus('Call connected');
+                return;
+            }
+
+            if (data.type === 'candidate' && peer) {
+                await peer.addIceCandidate(new RTCIceCandidate(data.candidate));
+            }
+        };
+
+        function updateConnectionStatus() {
+            connectionLabel.textContent = isConnected ? 'Connected' : 'Disconnected';
+            connectionDot.classList.toggle('offline', !isConnected);
+        }
+
+        function updateCallStatus(text) {
+            callStatus.textContent = text;
+        }
+
+        function addMessage(text, sent) {
+            if (!text || !text.trim()) return;
+            const bubble = document.createElement('div');
+            bubble.className = `message ${sent ? 'sent' : 'received'}`;
+            bubble.textContent = text;
+            chat.appendChild(bubble);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function logMessage(text, sent = false, system = false) {
+            if (system) {
+                const bubble = document.createElement('div');
+                bubble.className = 'message received';
+                bubble.style.opacity = '0.75';
+                bubble.textContent = text;
+                chat.appendChild(bubble);
+                chat.scrollTop = chat.scrollHeight;
+            } else {
+                addMessage(text, sent);
+            }
+        }
+
+        async function initMedia(video = true, audio = true) {
+            if (localStream) {
+                return localStream;
+            }
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video, audio });
+                localVideo.srcObject = localStream;
+                return localStream;
+            } catch (error) {
+                console.error('Unable to access media devices:', error);
+                updateCallStatus('Media access denied');
+                throw error;
+            }
+        }
+
+        function createPeer() {
+            if (peer) {
+                return peer;
+            }
+            peer = new RTCPeerConnection(config);
+            if (localStream) {
+                localStream.getTracks().forEach(track => peer.addTrack(track, localStream));
+            }
+
+            peer.ontrack = (event) => {
+                remoteVideo.srcObject = event.streams[0];
+            };
+
+            peer.onicecandidate = (event) => {
+                if (event.candidate && isConnected) {
+                    socket.send(JSON.stringify({ type: 'candidate', candidate: event.candidate }));
+                }
+            };
+
+            peer.onconnectionstatechange = () => {
+                if (peer.connectionState === 'connected') {
+                    updateCallStatus('Call connected');
+                } else if (peer.connectionState === 'disconnected' || peer.connectionState === 'failed') {
+                    updateCallStatus('Call ended');
+                }
+            };
+
+            return peer;
+        }
+
+        async function startCall(video, audio, label) {
+            try {
+                await initMedia(video, audio);
+                createPeer();
+                const offer = await peer.createOffer();
+                await peer.setLocalDescription(offer);
+                socket.send(JSON.stringify({ type: 'offer', offer }));
+                activeCallType = label;
+                updateCallStatus(`${label} starting...`);
+            } catch (error) {
+                console.error('Call start failed:', error);
+                updateCallStatus('Unable to start call');
+            }
+        }
+
+        function startVideoCall() {
+            startCall(true, true, 'Video call');
+        }
+
+        function startAudioCall() {
+            startCall(false, true, 'Audio call');
+        }
+
+        function endCall() {
+            if (peer) {
+                peer.close();
+                peer = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            remoteVideo.srcObject = null;
+            localVideo.srcObject = null;
+            activeCallType = '';
+            updateCallStatus('No active call');
+        }
+
+        function handleKey(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                sendMsg();
+            }
+        }
+
+        function sendMsg() {
+            const message = msgInput.value.trim();
+            if (!message || !isConnected) return;
+            socket.send(JSON.stringify({ type: 'chat', message }));
+            addMessage(message, true);
+            msgInput.value = '';
+        }
+    </script>
+</body>
+</html>
